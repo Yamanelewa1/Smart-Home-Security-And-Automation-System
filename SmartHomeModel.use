@@ -1,0 +1,127 @@
+model SmartHome
+
+class User
+attributes
+    username : String
+    role : String
+operations
+    changeRole(newRole : String) : Boolean
+    setUsername(newUsername : String) : Boolean
+    setRole(newRole : String) : Boolean
+end
+
+class Device
+attributes
+    deviceId : String
+    deviceType : String
+    status : String
+    lastPing : Integer
+operations
+    updateStatus(newStatus : String) : Boolean
+    setDeviceId(newId : String) : Boolean
+    setDeviceType(newType : String) : Boolean
+    setLastPing(ping : Integer) : Boolean
+end
+
+class Room
+attributes
+    name : String
+operations
+    rename(newName : String) : Boolean
+    setName(newName : String) : Boolean
+end
+
+class EventLog
+attributes
+    eventType : String
+    timestamp : Integer
+operations
+    updateEvent(event : String, time : Integer) : Boolean
+    setEventType(event : String) : Boolean
+    setTimestamp(time : Integer) : Boolean
+end
+
+association UserDevice between
+    User[1] role user
+    Device[*] role devices
+end
+
+association RoomDevice between
+    Room[1] role room
+    Device[*] role devices
+end
+
+association DeviceEventLog between
+    Device[1] role device
+    EventLog[*] role logs
+end
+
+constraints
+
+-- User invariants
+context User
+inv ValidRole: self.role = 'Owner' or self.role = 'Guest' or self.role = 'Admin'
+inv HasUsername: self.username <> ''
+
+-- Device invariants
+context Device
+inv ValidStatus: self.status = 'Online' or self.status = 'Offline' or self.status = 'Triggered'
+inv OnlinePingValid: self.status = 'Online' implies self.lastPing <= 30
+
+-- Room invariants
+context Room
+inv HasName: self.name <> ''
+
+-- EventLog invariants
+context EventLog
+inv ValidEventType: self.eventType <> ''
+inv ValidTimestamp: self.timestamp >= 0
+
+-- Operation Preconditions and Postconditions
+context User::changeRole(newRole : String) : Boolean
+pre: newRole = 'Owner' or newRole = 'Guest' or newRole = 'Admin'
+post: result = true and self.role = newRole
+
+context User::setUsername(newUsername : String) : Boolean
+pre: newUsername <> ''
+post: result = true and self.username = newUsername
+
+context User::setRole(newRole : String) : Boolean
+pre: newRole = 'Owner' or newRole = 'Guest' or newRole = 'Admin'
+post: result = true and self.role = newRole
+
+context Device::updateStatus(newStatus : String) : Boolean
+pre: newStatus = 'Online' or newStatus = 'Offline' or newStatus = 'Triggered'
+post: result = true and self.status = newStatus
+
+context Device::setDeviceId(newId : String) : Boolean
+pre: newId <> ''
+post: result = true and self.deviceId = newId
+
+context Device::setDeviceType(newType : String) : Boolean
+pre: newType <> ''
+post: result = true and self.deviceType = newType
+
+context Device::setLastPing(ping : Integer) : Boolean
+pre: ping >= 0
+post: result = true and self.lastPing = ping
+
+context Room::rename(newName : String) : Boolean
+pre: newName <> ''
+post: result = true and self.name = newName
+
+context Room::setName(newName : String) : Boolean
+pre: newName <> ''
+post: result = true and self.name = newName
+
+context EventLog::updateEvent(event : String, time : Integer) : Boolean
+pre: event <> '' and time >= 0
+post: result = true and self.eventType = event and self.timestamp = time
+
+context EventLog::setEventType(event : String) : Boolean
+pre: event <> ''
+post: result = true and self.eventType = event
+
+context EventLog::setTimestamp(time : Integer) : Boolean
+pre: time >= 0
+post: result = true and self.timestamp = time
